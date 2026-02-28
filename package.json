@@ -1,0 +1,26 @@
+{
+  "name": "ndlocrlite-nuxt",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare && npm run copy-wasm && npm run copy-pdf-worker",
+    "copy-wasm": "mkdir -p public/wasm && cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm public/wasm/",
+    "copy-pdf-worker": "mkdir -p public/workers && cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/workers/"
+  },
+  "dependencies": {
+    "@nuxt/ui": "^4.5.0",
+    "js-yaml": "^4.1.1",
+    "nuxt": "^4.3.1",
+    "onnxruntime-web": "^1.24.2",
+    "pdfjs-dist": "^5.4.624",
+    "vue": "^3.5.28",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9"
+  }
+}
