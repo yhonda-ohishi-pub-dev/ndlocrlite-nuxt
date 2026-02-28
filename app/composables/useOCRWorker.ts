@@ -84,13 +84,14 @@ export function useOCRWorker() {
     recWorkers.forEach((w) => {
       w.postMessage({ type: 'REC_CONFIG', modelBaseUrl } satisfies RecWorkerInMessage)
 
-      w.onmessage = (e: MessageEvent<RecWorkerOutMessage>) => {
+      const initHandler = (e: MessageEvent<RecWorkerOutMessage>) => {
         if (e.data.type === 'REC_READY') {
           recReadyCount++
-          w.onmessage = null
+          w.removeEventListener('message', initHandler)
           checkBothReady()
         }
       }
+      w.addEventListener('message', initHandler)
 
       w.postMessage({ type: 'REC_INIT' } satisfies RecWorkerInMessage)
     })
@@ -146,6 +147,7 @@ export function useOCRWorker() {
             modelProgress: msg.modelProgress,
           }
         } else if (msg.type === 'LAYOUT_DONE') {
+          console.log(`[useOCRWorker] LAYOUT_DONE received: ${msg.textRegions.length} regions, ${msg.croppedImages.length} cropped`)
           ocrWorker?.removeEventListener('message', handler)
           runRecognition(id, imageDataUrl, image, msg.textRegions, msg.croppedImages, msg.startTime, resolve, reject)
         } else if (msg.type === 'OCR_ERROR') {
@@ -160,7 +162,7 @@ export function useOCRWorker() {
       }
 
       ocrWorker.addEventListener('message', handler)
-      // structured clone（参照を手放さない）
+      // imageData は structured clone（参照を手放さない）
       ocrWorker.postMessage({
         type: 'LAYOUT_DETECT',
         id,
@@ -197,6 +199,7 @@ export function useOCRWorker() {
     }
 
     const activeWorkers = Math.min(recWorkers.length, textRegions.length)
+    console.log(`[useOCRWorker] runRecognition: ${textRegions.length} regions, ${activeWorkers} workers`)
     jobState.value = {
       ...jobState.value,
       stageProgress: 0.4,
@@ -211,21 +214,72 @@ export function useOCRWorker() {
     textRegions.forEach((region, i) => {
       chunks[i % N]!.push({ id: i, croppedImageData: croppedImages[i]!, charCountCategory: region.charCountCategory })
     })
+    console.log(`[useOCRWorker] chunks: ${chunks.map((c, i) => `w${i}=${c.length}`).join(', ')}`)
+
+    // チャンク完了ごとに進捗を更新 (0.4 → 0.8)
+    let completedRegions = 0
+    const totalRegions = textRegions.length
 
     const dispatch = (worker: Worker, jobs: Job[]): Promise<Array<{ id: number; text: string; confidence: number }>> =>
       new Promise((res, rej) => {
         if (jobs.length === 0) { res([]); return }
-        worker.onmessage = (e: MessageEvent<RecWorkerOutMessage>) => {
-          if (e.data.type === 'REC_COMPLETE') {
-            worker.onmessage = null
+        const timeoutMs = Math.max(120000, jobs.length * 5000)
+
+        const handler = (e: MessageEvent<RecWorkerOutMessage>) => {
+          console.log(`[useOCRWorker] recWorker msg:`, e.data.type,
+            e.data.type === 'REC_PROGRESS' ? `progress=${e.data.progress}` : '')
+
+          if (e.data.type === 'REC_PROGRESS') {
+            // 各 worker の per-job 進捗を全体進捗に反映
+            const jobsDone = Math.round(e.data.progress * jobs.length)
+            const currentTotal = completedRegions + jobsDone
+            const recProgress = currentTotal / totalRegions
+            jobState.value = {
+              ...jobState.value,
+              stageProgress: 0.4 + recProgress * 0.4,
+              stage: 'text_recognition',
+              message: `Recognized ${currentTotal}/${totalRegions} regions`,
+            }
+          } else if (e.data.type === 'REC_COMPLETE') {
+            clearTimeout(timeoutId)
+            worker.removeEventListener('message', handler)
+            completedRegions += jobs.length
+            const recProgress = completedRegions / totalRegions
+            jobState.value = {
+              ...jobState.value,
+              stageProgress: 0.4 + recProgress * 0.4,
+              stage: 'text_recognition',
+              message: `Recognized ${completedRegions}/${totalRegions} regions`,
+            }
+            console.log(`[useOCRWorker] REC_COMPLETE: ${completedRegions}/${totalRegions}`)
             res(e.data.results)
           } else if (e.data.type === 'REC_ERROR') {
-            worker.onmessage = null
+            clearTimeout(timeoutId)
+            worker.removeEventListener('message', handler)
+            console.error(`[useOCRWorker] REC_ERROR: ${e.data.error}`)
             rej(new Error(e.data.error))
           }
         }
+
+        const timeoutId = setTimeout(() => {
+          worker.removeEventListener('message', handler)
+          console.error(`[useOCRWorker] Recognition worker timeout after ${timeoutMs / 1000}s for ${jobs.length} jobs`)
+          rej(new Error(`Recognition worker timeout after ${timeoutMs / 1000}s for ${jobs.length} jobs`))
+        }, timeoutMs)
+
+        worker.addEventListener('message', handler)
+
         const transferables = jobs.map(j => j.croppedImageData.data.buffer)
-        worker.postMessage({ type: 'REC_PROCESS', jobs } satisfies RecWorkerInMessage, transferables)
+        console.log(`[useOCRWorker] dispatching ${jobs.length} jobs to worker`)
+        try {
+          worker.postMessage({ type: 'REC_PROCESS', jobs } satisfies RecWorkerInMessage, transferables)
+          console.log(`[useOCRWorker] postMessage sent`)
+        } catch (err) {
+          clearTimeout(timeoutId)
+          worker.removeEventListener('message', handler)
+          console.error(`[useOCRWorker] postMessage failed:`, err)
+          rej(err as Error)
+        }
       })
 
     Promise.all(recWorkers.map((w, i) => dispatch(w, chunks[i]!)))

@@ -1,0 +1,9 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+:root {
+  --region-color: rgba(37, 99, 235, 0.35);
+  --region-hover-color: rgba(37, 99, 235, 0.5);
+  --region-selected-border: #e65100;
+  --region-selected-bg: rgba(230, 81, 0, 0.4);
+}

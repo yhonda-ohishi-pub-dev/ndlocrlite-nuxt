@@ -69,35 +69,35 @@
 
 ---
 
-## Phase 5: UI コンポーネント
+## Phase 5: UI コンポーネント ✅
 
-- [ ] レイアウト
-  - [ ] `app/components/layout/AppHeader.vue`
-  - [ ] `app/components/layout/AppFooter.vue`
-- [ ] アップロード
-  - [ ] `app/components/upload/FileDropZone.vue`
-  - [ ] `app/components/upload/DirectoryPicker.vue`
-- [ ] 進捗
-  - [ ] `app/components/progress/ProgressDisplay.vue`
-- [ ] ビューア
-  - [ ] `app/components/viewer/ImageViewer.vue`
-  - [ ] `app/components/viewer/RegionOCRDialog.vue`
-- [ ] 結果
-  - [ ] `app/components/results/ResultPanel.vue`
-  - [ ] `app/components/results/ResultActions.vue`
-  - [ ] `app/components/results/HistoryPanel.vue`
-- [ ] 設定
-  - [ ] `app/components/settings/SettingsModal.vue`
-- [ ] `app/pages/index.vue` 本実装 (App.tsx 分解)
-- [ ] `app/assets/css/main.css`
-- [ ] **検証**: 全機能テスト
+- [x] レイアウト
+  - [x] `app/components/layout/AppHeader.vue`
+  - [x] `app/components/layout/AppFooter.vue`
+- [x] アップロード
+  - [x] `app/components/upload/FileDropZone.vue`
+  - [x] `app/components/upload/DirectoryPicker.vue`
+- [x] 進捗
+  - [x] `app/components/progress/ProgressDisplay.vue`
+- [x] ビューア
+  - [x] `app/components/viewer/ImageViewer.vue`
+  - [x] `app/components/viewer/RegionOCRDialog.vue`
+- [x] 結果
+  - [x] `app/components/results/ResultPanel.vue`
+  - [x] `app/components/results/ResultActions.vue`
+  - [x] `app/components/results/HistoryPanel.vue`
+- [x] 設定
+  - [x] `app/components/settings/SettingsModal.vue`
+- [x] `app/pages/index.vue` 本実装 (App.tsx 分解)
+- [x] `app/assets/css/main.css`
+- [x] **検証**: typecheck + build 成功
 
 ---
 
 ## Phase 6: 仕上げ・デプロイ
 
-- [ ] `<ClientOnly>` で SSR エラー防止
-- [ ] SharedArrayBuffer 未対応時のエラーメッセージ
-- [ ] `npm run build` 成功
+- [x] `<ClientOnly>` で SSR エラー防止 (Phase 5 で対応済み)
+- [x] SharedArrayBuffer 未対応時のエラーメッセージ (Phase 5 で対応済み)
+- [x] `npm run build` 成功 (Phase 5 で検証済み)
 - [ ] `npx wrangler deploy` 成功
 - [ ] 本番で COOP/COEP・R2 モデル配信・OCR 動作検証

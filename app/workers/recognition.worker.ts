@@ -28,7 +28,7 @@ self.onmessage = async (e: MessageEvent<RecWorkerInMessage>) => {
       const progresses = [0, 0, 0]
       const reportProgress = () => {
         const avg = (progresses[0]! + progresses[1]! + progresses[2]!) / 3
-        self.postMessage({ type: 'REC_PROGRESS', progress: avg } satisfies RecWorkerOutMessage)
+        self.postMessage({ type: 'REC_INIT_PROGRESS', progress: avg } satisfies RecWorkerOutMessage)
       }
 
       const [d30, d50, d100] = await Promise.all([
@@ -46,20 +46,33 @@ self.onmessage = async (e: MessageEvent<RecWorkerInMessage>) => {
       self.postMessage({ type: 'REC_ERROR', error: (err as Error).message } satisfies RecWorkerOutMessage)
     }
   } else if (msg.type === 'REC_PROCESS') {
+    console.log(`[RecWorker] REC_PROCESS received: ${msg.jobs.length} jobs`)
     try {
       const results: Array<{ id: number; text: string; confidence: number }> = []
-      for (const job of msg.jobs) {
+      const totalJobs = msg.jobs.length
+      for (let ji = 0; ji < totalJobs; ji++) {
+        const job = msg.jobs[ji]!
         const r = await selectRecognizer(job.charCountCategory).recognizeCropped(job.croppedImageData)
         results.push({ id: job.id, text: r.text, confidence: r.confidence })
+        // 各 job 完了ごとに進捗を報告
+        self.postMessage({ type: 'REC_PROGRESS', progress: (ji + 1) / totalJobs } satisfies RecWorkerOutMessage)
       }
       self.postMessage({ type: 'REC_COMPLETE', results } satisfies RecWorkerOutMessage)
     } catch (err) {
+      console.error(`[RecWorker] REC_PROCESS error:`, err)
       self.postMessage({ type: 'REC_ERROR', error: (err as Error).message } satisfies RecWorkerOutMessage)
     }
   } else if (msg.type === 'REC_TERMINATE') {
+    console.log('[RecWorker] REC_TERMINATE received')
     rec30?.dispose()
     rec50?.dispose()
     rec100?.dispose()
     self.close()
   }
+}
+
+self.onerror = (error) => {
+  const message = typeof error === 'string' ? error : (error as ErrorEvent).message ?? 'Unknown error'
+  console.error(`[RecWorker] onerror:`, message)
+  self.postMessage({ type: 'REC_ERROR', error: message } satisfies RecWorkerOutMessage)
 }

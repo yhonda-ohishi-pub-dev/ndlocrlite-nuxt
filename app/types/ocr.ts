@@ -40,6 +40,13 @@ export type OCRStatus =
   | 'done'
   | 'error'
 
+export interface ModelProgress {
+  layout: number
+  rec30: number
+  rec50: number
+  rec100: number
+}
+
 export interface OCRJobState {
   status: OCRStatus
   currentFile: string
@@ -49,5 +56,5 @@ export interface OCRJobState {
   stage: string
   message: string
   errorMessage?: string
-  modelProgress?: { layout: number; rec30: number; rec50: number; rec100: number }
+  modelProgress?: ModelProgress
 }

@@ -237,13 +237,30 @@ class OCRWorker {
       )
 
       // 各領域を事前クロップ（メインスレッドに Transferable で返す）
-      const croppedImages = textRegions.map(region => TextRecognizer.cropImageData(imageData, region))
+      console.log(`[OCRWorker] cropping ${textRegions.length} regions from ${imageData.width}x${imageData.height} image`)
+      const sourceCanvas = new OffscreenCanvas(imageData.width, imageData.height)
+      sourceCanvas.getContext('2d')!.putImageData(imageData, 0, 0)
+      console.log('[OCRWorker] source canvas created')
+
+      const croppedImages: ImageData[] = []
+      for (let i = 0; i < textRegions.length; i++) {
+        const region = textRegions[i]!
+        const cropCanvas = new OffscreenCanvas(region.width, region.height)
+        const cropCtx = cropCanvas.getContext('2d')!
+        cropCtx.drawImage(sourceCanvas, region.x, region.y, region.width, region.height, 0, 0, region.width, region.height)
+        croppedImages.push(cropCtx.getImageData(0, 0, region.width, region.height))
+        if (i % 100 === 0) console.log(`[OCRWorker] cropped ${i}/${textRegions.length}`)
+      }
+      console.log(`[OCRWorker] all ${croppedImages.length} regions cropped`)
+
       const transferables = croppedImages.map(img => img.data.buffer)
+      console.log(`[OCRWorker] sending LAYOUT_DONE with ${transferables.length} transferables`)
 
       self.postMessage(
         { type: 'LAYOUT_DONE', id, textRegions, croppedImages, startTime } satisfies WorkerOutMessage,
         { transfer: transferables }
       )
+      console.log('[OCRWorker] LAYOUT_DONE sent')
     } catch (error) {
       this.post({
         type: 'OCR_ERROR',

@@ -18,6 +18,21 @@ async function getPdfJs() {
   return pdfjsLib
 }
 
+function canvasToImageData(canvas: HTMLCanvasElement): Promise<ImageData> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => {
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const cx = c.getContext('2d')!
+      cx.drawImage(img, 0, 0)
+      resolve(cx.getImageData(0, 0, c.width, c.height))
+    }
+    img.src = canvas.toDataURL('image/png')
+  })
+}
+
 export async function pdfToProcessedImages(
   file: File,
   scale = 2.0,
@@ -42,7 +57,20 @@ export async function pdfToProcessedImages(
 
     await page.render({ canvas, viewport }).promise
 
-    const imageData = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+    // pdfjs の描画完了を待つ（render promise 後も内部的に非同期フラッシュが残る場合がある）
+    await new Promise(resolve => setTimeout(resolve, 0))
+
+    // canvas → Image round-trip で確実な ImageData を取得
+    const imageData = await canvasToImageData(canvas)
+
+    // 診断ログ: ImageData のサイズとピクセルサンプリング
+    const cx = Math.floor(imageData.width / 2)
+    const cy = Math.floor(imageData.height / 2)
+    const centerOffset = (cy * imageData.width + cx) * 4
+    const sample = imageData.data.slice(centerOffset, centerOffset + 16) // 中央4ピクセル
+    const allZero = imageData.data.every(v => v === 0)
+    console.log(`[pdfLoader] page=${pageNum} canvas=${canvas.width}x${canvas.height} imageData=${imageData.width}x${imageData.height} len=${imageData.data.length} allZero=${allZero} centerRGBA=[${Array.from(sample).join(',')}]`)
+
     const thumbnailDataUrl = makeThumbnailDataUrl(imageData)
 
     images.push({

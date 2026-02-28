@@ -12,4 +12,4 @@ enabled = true
 head_sampling_rate = 1
 
 [vars]
-NUXT_PUBLIC_MODEL_BASE_URL = "https://pub-9cac8877191a4c3697edb59fd982130f.r2.dev"
+NUXT_PUBLIC_MODEL_BASE_URL = "/api/models"

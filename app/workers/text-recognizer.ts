@@ -57,7 +57,7 @@ export class TextRecognizer {
 
       if (yamlConfig?.text_recognition) {
         const textConfig = yamlConfig.text_recognition as Record<string, unknown>
-        if (textConfig.input_shape) this.config.inputShape = textConfig.input_shape as [number, number, number, number]
+        // inputShape はコンストラクタ引数で設定済み（カスケード認識: 256/384/768）— YAML からは読まない
         if (textConfig.max_length) this.config.maxLength = textConfig.max_length as number
       }
 
@@ -82,10 +82,13 @@ export class TextRecognizer {
     }
 
     try {
+      console.log(`[TextRecognizer] preprocess ${croppedImageData.width}x${croppedImageData.height}, buffer=${croppedImageData.data.byteLength}`)
       const inputTensor = this.preprocess(croppedImageData)
+      console.log(`[TextRecognizer] session.run start (input: ${this.config.inputShape})`)
       const output = await this.session.run({
         [this.session.inputNames[0]!]: inputTensor,
       })
+      console.log(`[TextRecognizer] session.run done`)
       return this.decodeOutput(output)
     } catch (error) {
       console.error('Text recognition failed:', error)

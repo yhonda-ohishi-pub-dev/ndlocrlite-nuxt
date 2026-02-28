@@ -7,9 +7,11 @@ export const ja: Record<string, Record<string, string>> = {
   upload: {
     dropzone: 'ここにファイルをドラッグ＆ドロップ、またはクリックして選択',
     directoryButton: 'フォルダを選択',
-    acceptedFormats: '対応形式: JPG, PNG, PDF',
+    acceptedFormats: '対応形式: JPG, PNG, PDF · Ctrl+V で貼り付け可',
     startButton: 'OCR開始',
     clearButton: 'クリア',
+    pasteFromClipboard: 'クリップボードから貼り付け',
+    trySample: 'サンプルを試す',
   },
   progress: {
     initializing: '初期化中...',
@@ -21,6 +23,14 @@ export const ja: Record<string, Record<string, string>> = {
     generatingOutput: '出力生成中...',
     processing: '処理中: {current}/{total} ファイル',
     done: '完了',
+    downloading: 'モデルをダウンロード中',
+    modelLayout: 'レイアウト検出モデル',
+    modelRec30: '文字認識モデル（≤30文字）',
+    modelRec50: '文字認識モデル（≤50文字）',
+    modelRec100: '文字認識モデル（≤100文字）',
+    fileCount: '{current} / {total} ファイル',
+    initializingModel: 'モデルを準備中...',
+    firstRunNote: '初回起動時はモデルのダウンロードに時間がかかります（数分程度）。次回以降はキャッシュから高速起動します。',
   },
   results: {
     copy: 'コピー',
@@ -30,11 +40,19 @@ export const ja: Record<string, Record<string, string>> = {
     noResult: '結果なし',
     regions: '{count} 領域',
     processingTime: '処理時間: {time}秒',
+    regionTitle: '選択領域の OCR 結果',
+    recognizing: '認識中...',
+    noTextFound: 'テキストが見つかりませんでした',
+    ignoreNewlines: '改行を無視する',
+    includeFileName: 'ファイル名を記載する',
+    selectedRegion: '選択領域のテキスト:',
+    noTextDetected: 'テキストが検出されませんでした',
   },
   history: {
     title: '処理履歴',
     clearCache: 'キャッシュをクリア',
     confirmClear: 'すべての処理履歴を削除しますか？',
+    confirmDelete: '本当に削除しますか？',
     yes: '削除する',
     cancel: 'キャンセル',
     empty: '処理履歴がありません',
@@ -45,7 +63,9 @@ export const ja: Record<string, Record<string, string>> = {
     modelCache: 'モデルキャッシュ',
     clearModelCache: 'モデルキャッシュをクリア',
     confirmClearModel: 'キャッシュされたONNXモデルを削除しますか？次回起動時に再ダウンロードが必要です。',
+    clearModelCacheDescription: 'ダウンロード済みのONNXモデルはIndexedDBにキャッシュされています。キャッシュをクリアすると次回起動時に再ダウンロードが必要です。',
     clearDone: 'クリアしました',
+    clearing: 'クリア中...',
   },
   info: {
     privacyNotice:
@@ -56,6 +76,15 @@ export const ja: Record<string, Record<string, string>> = {
   },
   language: {
     switchTo: 'English',
+  },
+  viewer: {
+    regionSelectHint: 'マウスで領域をドラッグすると、その領域のみ認識をおこないます',
+    previousFile: '前のファイル',
+    nextFile: '次のファイル',
+  },
+  page: {
+    processNewFiles: '新しいファイルを処理',
+    startRecognition: '認識を開始',
   },
   error: {
     generic: 'エラーが発生しました',

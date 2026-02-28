@@ -91,21 +91,22 @@ export class LayoutDetector {
         const maxWH = Math.max(originalSize.width, originalSize.height)
 
         // 元画像をOffscreenCanvasに描画
+        // 巨大画像（PDF scale=2.0 等）でも OffscreenCanvas 上限を超えないよう
+        // 中間の maxWH×maxWH パディング canvas を省略し、直接 800×800 に描画する
         const imageCanvas = new OffscreenCanvas(imageData.width, imageData.height)
         const imageCtx = imageCanvas.getContext('2d')!
         imageCtx.putImageData(imageData, 0, 0)
 
-        // 正方形パディング（左上に配置、黒背景）
-        const paddingCanvas = new OffscreenCanvas(maxWH, maxWH)
-        const paddingCtx = paddingCanvas.getContext('2d')!
-        paddingCtx.fillStyle = 'rgb(0, 0, 0)'
-        paddingCtx.fillRect(0, 0, maxWH, maxWH)
-        paddingCtx.drawImage(imageCanvas, 0, 0)
-
-        // モデル入力サイズにリサイズ
+        // 黒背景で 800×800 canvas を作成し、アスペクト比を保ってリサイズ描画
         const canvas = new OffscreenCanvas(this.inputSize.width, this.inputSize.height)
         const ctx = canvas.getContext('2d')!
-        ctx.drawImage(paddingCanvas, 0, 0, maxWH, maxWH, 0, 0, this.inputSize.width, this.inputSize.height)
+        ctx.fillStyle = 'rgb(0, 0, 0)'
+        ctx.fillRect(0, 0, this.inputSize.width, this.inputSize.height)
+
+        const scale = this.inputSize.width / maxWH
+        const drawW = imageData.width * scale
+        const drawH = imageData.height * scale
+        ctx.drawImage(imageCanvas, 0, 0, imageData.width, imageData.height, 0, 0, drawW, drawH)
 
         const resizedImageData = ctx.getImageData(0, 0, this.inputSize.width, this.inputSize.height)
         const { data } = resizedImageData
@@ -127,6 +128,17 @@ export class LayoutDetector {
             }
           }
         }
+
+        // 診断ログ: テンソル統計
+        let tMin = Infinity, tMax = -Infinity, tSum = 0, nonZero = 0
+        for (let j = 0; j < tensorData.length; j++) {
+          const v = tensorData[j]!
+          if (v < tMin) tMin = v
+          if (v > tMax) tMax = v
+          tSum += v
+          if (v !== 0) nonZero++
+        }
+        console.log(`[LayoutDetector] preprocess: orig=${originalSize.width}x${originalSize.height} maxWH=${maxWH} input=${this.inputSize.width}x${this.inputSize.height} tensor: min=${tMin.toFixed(3)} max=${tMax.toFixed(3)} mean=${(tSum / tensorData.length).toFixed(3)} nonZero=${nonZero}/${tensorData.length}`)
 
         const inputTensor = new ort.Tensor('float32', tensorData, [
           1,
@@ -159,6 +171,7 @@ export class LayoutDetector {
 
     try {
       const outputNames = this.session!.outputNames
+      console.log(`[LayoutDetector] outputNames (${outputNames.length}):`, outputNames)
 
       // DEIMモデルは4出力: class_ids, bboxes, scores, char_counts
       const classIdsRaw = output[outputNames[0]!]!.data
@@ -168,7 +181,19 @@ export class LayoutDetector {
         ? (output[outputNames[3]!]!.data as Float32Array)
         : null
 
+      if (charCountsData) {
+        const sample = Array.from(charCountsData.slice(0, 20))
+        const unique = [...new Set(sample)]
+        console.log(`[LayoutDetector] char_count sample (first 20):`, sample, `unique:`, unique)
+      }
+
       const numDetections = scoresData.length
+
+      // 診断ログ: モデル出力の生データ
+      const sMin = numDetections > 0 ? Math.min(...scoresData) : -1
+      const sMax = numDetections > 0 ? Math.max(...scoresData) : -1
+      const classIds = [...new Set(Array.from(classIdsRaw as ArrayLike<unknown>, Number))]
+      console.log(`[LayoutDetector] postprocess: numDetections=${numDetections} scores=[${sMin.toFixed(4)}, ${sMax.toFixed(4)}] classIds=${JSON.stringify(classIds)}`)
 
       // deim.py と同じスケール計算:
       // bboxes は [0, inputSize] 範囲 → [0, maxWH] に変換
@@ -219,7 +244,9 @@ export class LayoutDetector {
         })
       }
 
-      return this.nms(detections)
+      const afterNms = this.nms(detections)
+      console.log(`[LayoutDetector] filter: confPass→linePass→sizePass=${detections.length} afterNMS=${afterNms.length}`)
+      return afterNms
     } catch (error) {
       console.error('Error in postprocessing:', error)
       return []

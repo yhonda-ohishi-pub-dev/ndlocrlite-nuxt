@@ -8,9 +8,11 @@ export const en: Translations = {
   upload: {
     dropzone: 'Drag & drop files here, or click to select',
     directoryButton: 'Select Folder',
-    acceptedFormats: 'Supported formats: JPG, PNG, PDF',
+    acceptedFormats: 'Supported: JPG, PNG, PDF · Ctrl+V to paste',
     startButton: 'Start OCR',
     clearButton: 'Clear',
+    pasteFromClipboard: 'Paste from Clipboard',
+    trySample: 'Try Sample',
   },
   progress: {
     initializing: 'Initializing...',
@@ -22,6 +24,14 @@ export const en: Translations = {
     generatingOutput: 'Generating output...',
     processing: 'Processing: {current}/{total} files',
     done: 'Done',
+    downloading: 'Downloading models',
+    modelLayout: 'Layout detection model',
+    modelRec30: 'Recognition model (≤30 chars)',
+    modelRec50: 'Recognition model (≤50 chars)',
+    modelRec100: 'Recognition model (≤100 chars)',
+    fileCount: '{current} / {total} files',
+    initializingModel: 'Preparing models...',
+    firstRunNote: 'First run requires model download (may take a few minutes). Subsequent runs will use the cached model.',
   },
   results: {
     copy: 'Copy',
@@ -31,11 +41,19 @@ export const en: Translations = {
     noResult: 'No results',
     regions: '{count} regions',
     processingTime: 'Processing time: {time}s',
+    regionTitle: 'Region OCR Result',
+    recognizing: 'Recognizing...',
+    noTextFound: 'No text found',
+    ignoreNewlines: 'Ignore newlines',
+    includeFileName: 'Include file name',
+    selectedRegion: 'Selected region:',
+    noTextDetected: 'No text detected',
   },
   history: {
     title: 'History',
     clearCache: 'Clear Cache',
     confirmClear: 'Delete all processing history?',
+    confirmDelete: 'Confirm delete?',
     yes: 'Delete',
     cancel: 'Cancel',
     empty: 'No processing history',
@@ -47,7 +65,9 @@ export const en: Translations = {
     clearModelCache: 'Clear Model Cache',
     confirmClearModel:
       'Delete cached ONNX models? They will be re-downloaded on next startup.',
+    clearModelCacheDescription: 'Downloaded ONNX models are cached in IndexedDB. Clearing the cache requires re-downloading on next startup.',
     clearDone: 'Cleared',
+    clearing: 'Clearing...',
   },
   info: {
     privacyNotice:
@@ -58,6 +78,15 @@ export const en: Translations = {
   },
   language: {
     switchTo: '日本語',
+  },
+  viewer: {
+    regionSelectHint: 'Drag to select a region and run OCR on that area only',
+    previousFile: 'Previous file',
+    nextFile: 'Next file',
+  },
+  page: {
+    processNewFiles: 'Process New Files',
+    startRecognition: 'Start Recognition',
   },
   error: {
     generic: 'An error occurred',
